@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autenticador</title>
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--text:#1b1e24;--muted:#6b7280;--line:#e3e5e9;
+  --accent:#2563eb;--accent-soft:#e8efff;--danger:#dc2626;--warn:#d97706;--ok:#16a34a;
+  --radius:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121417;--card:#1b1e23;--text:#e8eaed;--muted:#9aa1ab;--line:#2b2f36;
+  --accent:#6b9bff;--accent-soft:#1f2a40;--danger:#f87171;--warn:#fbbf24;--ok:#4ade80;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 14px;background:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.link{background:none;color:var(--accent);padding:4px 6px;font-weight:600}
+button.danger{background:var(--danger)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+.hidden{display:none!important}
+.center{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.box{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:28px}
+.box h1{margin:0 0 6px;font-size:20px}
+.box p{margin:0 0 8px;color:var(--muted);font-size:14px}
+.box button{width:100%;margin-top:18px}
+.logo{width:44px;height:44px;border-radius:12px;background:var(--accent);display:grid;place-items:center;margin-bottom:14px}
+.err{color:var(--danger);font-size:13px;min-height:18px;margin-top:8px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 10px;display:flex;gap:8px;align-items:center}
+header input{flex:1}
+.iconbtn{width:38px;height:38px;padding:0;display:grid;place-items:center;flex:none}
+.iconbtn.ghost svg{stroke:var(--text)}
+main{padding:0 16px 24px}
+.list{display:flex;flex-direction:column;gap:8px}
+.acc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;transition:border-color .15s}
+.acc:hover{border-color:var(--accent)}
+.avatar{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+.meta{flex:1;min-width:0}
+.issuer{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code{font:600 24px/1.1 "Cascadia Mono",Consolas,ui-monospace,monospace;letter-spacing:1px;color:var(--accent);margin-top:2px;font-variant-numeric:tabular-nums}
+.code.expiring{color:var(--warn)}
+.ring{flex:none}
+.ring circle{fill:none;stroke-width:3}
+.ring .bgc{stroke:var(--line)}
+.ring .fg{stroke:var(--accent);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1s linear}
+.ring.expiring .fg{stroke:var(--warn)}
+.ring text{fill:var(--muted);font-size:10px;text-anchor:middle;dominant-baseline:central}
+.more{background:none;color:var(--muted);padding:6px;border-radius:6px}
+.more:hover{background:var(--bg)}
+.empty{text-align:center;color:var(--muted);padding:48px 12px}
+.empty button{margin-top:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:#222;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;font-size:14px;z-index:50;max-width:90%}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+@media(min-height:600px){.overlay{align-items:center}}
+.sheet{background:var(--card);width:100%;max-width:460px;max-height:92vh;overflow:auto;border-radius:16px;padding:20px}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:6px}
+.tabs button{flex:1;background:none;color:var(--muted);padding:7px 4px;font-size:13px}
+.tabs button.on{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.drop{border:2px dashed var(--line);border-radius:var(--radius);padding:28px 14px;text-align:center;color:var(--muted);margin-top:10px;cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop strong{color:var(--text);display:block;margin-bottom:4px}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.help{font-size:13px;color:var(--muted);background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:12px}
+.help b{color:var(--text)}
+.help ol{margin:6px 0 0;padding-left:18px}
+.result{font-size:14px;margin-top:12px}
+.result div{margin:3px 0}
+.result .ok{color:var(--ok)}.result .warn{color:var(--warn)}.result .bad{color:var(--danger)}
+.menu{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;z-index:30;min-width:190px}
+.menu button{display:block;width:100%;text-align:left;background:none;color:var(--text);font-weight:500;padding:9px 12px}
+.menu button:hover{background:var(--bg)}
+.menu button.del{color:var(--danger)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:12px}
+</style>
+</head>
+<body>
+
+<div id="v-loading" class="center"></div>
+
+<!-- Create vault -->
+<div id="v-create" class="center hidden">
+  <form class="box" id="f-create">
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    <h1>Criar seu cofre</h1>
+    <p>Escolha uma senha mestra. Ela protege seus códigos neste PC e <b>não tem como ser recuperada</b> se você esquecer.</p>
+    <label>Senha mestra</label>
+    <input type="password" id="c-pw1" autocomplete="new-password" required minlength="8">
+    <label>Repita a senha</label>
+    <input type="password" id="c-pw2" autocomplete="new-password" required>
+    <div class="err" id="c-err"></div>
+    <button type="submit">Criar cofre</button>
+  </form>
+</div>
+
+<!-- Unlock -->
+<div id="v-unlock" class="center hidden">
+  <form class="box" id="f-unlock">
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+    <h1>Autenticador</h1>
+    <p>Digite sua senha mestra para ver os códigos.</p>
+    <input type="password" id="u-pw" autocomplete="current-password" required autofocus>
+    <div class="err" id="u-err"></div>
+    <button type="submit" id="u-btn">Desbloquear</button>
+  </form>
+</div>
+
+<!-- Main -->
+<div id="v-main" class="hidden">
+  <header>
+    <input id="search" type="search" placeholder="Buscar">
+    <button class="iconbtn" id="b-add" title="Adicionar conta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="iconbtn ghost" id="b-menu" title="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <main>
+    <div class="list" id="list"></div>
+    <div class="empty hidden" id="empty">
+      <div style="font-size:16px;color:var(--text);font-weight:600">Nenhuma conta ainda</div>
+      <div>Importe do Google Authenticator ou adicione uma chave.</div>
+      <button id="b-add2">Adicionar conta</button>
+    </div>
+  </main>
+</div>
+
+<!-- Add sheet -->
+<div id="d-add" class="overlay hidden">
+  <div class="sheet">
+    <h2>Adicionar conta</h2>
+    <div class="tabs">
+      <button data-tab="img" class="on">Imagem do QR</button>
+      <button data-tab="link">Link</button>
+      <button data-tab="manual">Chave manual</button>
+    </div>
+
+    <div data-pane="img">
+      <div class="drop" id="drop">
+        <strong>Cole um print (Ctrl+V) ou arraste a imagem aqui</strong>
+        ou clique para escolher um arquivo
+      </div>
+      <input type="file" id="file" accept="image/*" class="hidden" multiple>
+      <div class="help">
+        <b>Do Google Authenticator:</b>
+        <ol>
+          <li>No celular, abra o Google Authenticator, toque no menu ⋮ e em <b>Transferir contas → Exportar contas</b>.</li>
+          <li>Escolha as contas. Aparece um QR code (às vezes mais de um).</li>
+          <li>Tire um print no celular e passe a imagem para o PC (ou fotografe a tela). Depois cole ou arraste aqui. Se houver vários QR, importe todos.</li>
+        </ol>
+        Também serve o QR que um site mostra quando você ativa a verificação em duas etapas.
+      </div>
+    </div>
+
+    <div data-pane="link" class="hidden">
+      <label>Cole um ou mais links <code>otpauth://</code> ou <code>otpauth-migration://</code></label>
+      <textarea id="link" rows="5" spellcheck="false"></textarea>
+    </div>
+
+    <div data-pane="manual" class="hidden">
+      <label>Serviço (ex.: Microsoft, GitHub)</label>
+      <input id="m-issuer">
+      <label>Conta (ex.: seu e-mail)</label>
+      <input id="m-name">
+      <label>Chave secreta</label>
+      <input id="m-secret" spellcheck="false" autocomplete="off" placeholder="ex.: JBSW Y3DP EHPK 3PXP">
+      <details>
+        <summary>Opções avançadas</summary>
+        <div class="row">
+          <div><label>Dígitos</label><select id="m-digits"><option>6</option><option>7</option><option>8</option></select></div>
+          <div><label>Período (s)</label><input id="m-period" type="number" value="30" min="10" max="300"></div>
+          <div><label>Algoritmo</label><select id="m-algo"><option>SHA1</option><option>SHA256</option><option>SHA512</option></select></div>
+        </div>
+      </details>
+      <div class="help">
+        <b>Contas do Microsoft Authenticator:</b> ele não permite exportar. Em cada site, desative e ative de novo a verificação em duas etapas (ou adicione um novo app autenticador), escolha <b>"Não consigo escanear"</b> e copie a chave para cá. Para a conta Microsoft: account.microsoft.com → Segurança → Opções de entrada → Adicionar → Aplicativo autenticador → "Configurar outro aplicativo autenticador".
+      </div>
+    </div>
+
+    <div class="result" id="add-result"></div>
+    <div class="actions">
+      <button class="ghost" data-close>Fechar</button>
+      <button id="b-add-go" class="hidden">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic dialog -->
+<div id="d-gen" class="overlay hidden">
+  <form class="sheet" id="gen-form">
+    <h2 id="gen-title"></h2>
+    <div id="gen-body"></div>
+    <div class="err" id="gen-err"></div>
+    <div class="actions">
+      <button type="button" class="ghost" data-close>Cancelar</button>
+      <button type="submit" id="gen-ok">OK</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+history.replaceState(null, "", "/");
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function api(path, body, raw) {
+  const opts = {method:"POST", headers:{"X-App":"1"}};
+  if (raw) opts.body = raw;
+  else { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body || {}); }
+  const r = await fetch("/api/" + path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { showLocked(); throw new Error("locked"); }
+  if (!r.ok) throw new Error(j.error || "erro");
+  return j;
+}
+
+function show(id) {
+  for (const v of ["v-loading","v-create","v-unlock","v-main"]) $("#"+v).classList.toggle("hidden", v !== id);
+}
+let toastT;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+async function init() {
+  const s = await api("state");
+  if (s.unlocked) startMain();
+  else if (s.exists) showLocked();
+  else { show("v-create"); $("#c-pw1").focus(); }
+}
+
+function showLocked() {
+  stopTick(); closeAll();
+  show("v-unlock"); $("#u-pw").value = ""; $("#u-err").textContent = ""; $("#u-pw").focus();
+}
+
+$("#f-create").onsubmit = async e => {
+  e.preventDefault();
+  const a = $("#c-pw1").value, b = $("#c-pw2").value;
+  if (a !== b) { $("#c-err").textContent = "As senhas não são iguais."; return; }
+  try { await api("create", {password:a}); startMain(); }
+  catch (err) { $("#c-err").textContent = err.message; }
+};
+$("#f-unlock").onsubmit = async e => {
+  e.preventDefault();
+  $("#u-btn").disabled = true; $("#u-err").textContent = "";
+  try { await api("unlock", {password: $("#u-pw").value}); $("#u-pw").value = ""; startMain(); }
+  catch (err) { $("#u-err").textContent = err.message; $("#u-pw").select(); }
+  finally { $("#u-btn").disabled = false; }
+};
+
+// ---------- main list ----------
+let tickT = null, accounts = [];
+function stopTick() { clearInterval(tickT); tickT = null; }
+function startMain() { show("v-main"); refresh(); stopTick(); tickT = setInterval(refresh, 1000); }
+
+async function refresh() {
+  try { accounts = await api("codes"); } catch { return; }
+  render();
+}
+
+const palette = ["#2563eb","#7c3aed","#db2777","#dc2626","#ea580c","#ca8a04","#16a34a","#0d9488","#0891b2","#4f46e5"];
+function color(s) { let h = 0; for (const c of s) h = (h*31 + c.charCodeAt(0)) >>> 0; return palette[h % palette.length]; }
+function fmt(code) { return code.length === 6 ? code.slice(0,3)+" "+code.slice(3) : code.length === 8 ? code.slice(0,4)+" "+code.slice(4) : code; }
+
+function render() {
+  const q = $("#search").value.trim().toLowerCase();
+  const list = accounts.filter(a => !q || (a.issuer+" "+a.name).toLowerCase().includes(q));
+  $("#empty").classList.toggle("hidden", accounts.length > 0);
+  const el = $("#list");
+  // reuse nodes to keep the countdown animation smooth
+  const keep = new Set(list.map(a => a.id));
+  for (const n of [...el.children]) if (!keep.has(n.dataset.id)) n.remove();
+  list.forEach((a, i) => {
+    let n = el.querySelector(`[data-id="${a.id}"]`);
+    if (!n) {
+      n = document.createElement("div"); n.className = "acc"; n.dataset.id = a.id;
+      n.innerHTML = `<div class="avatar"></div><div class="meta"><div class="issuer"></div><div class="name"></div><div class="code"></div></div>
+        <svg class="ring" width="34" height="34" viewBox="0 0 34 34"><circle class="bgc" cx="17" cy="17" r="14"/><circle class="fg" cx="17" cy="17" r="14" stroke-dasharray="87.96"/><text x="17" y="17"></text></svg>
+        <button class="more" title="Opções"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>`;
+      n.onclick = e => { if (e.target.closest(".more")) return; copy(n.dataset.id); };
+      n.querySelector(".more").onclick = e => { e.stopPropagation(); accMenu(n.dataset.id, e.currentTarget); };
+    }
+    if (el.children[i] !== n) el.insertBefore(n, el.children[i] || null);
+    const title = a.issuer || a.name, sub = a.issuer ? a.name : "";
+    const av = n.querySelector(".avatar");
+    av.textContent = (title[0] || "?").toUpperCase(); av.style.background = color(title);
+    n.querySelector(".issuer").textContent = title;
+    const nm = n.querySelector(".name"); nm.textContent = sub; nm.classList.toggle("hidden", !sub);
+    const exp = a.remaining <= 5;
+    const c = n.querySelector(".code"); c.textContent = fmt(a.code); c.classList.toggle("expiring", exp);
+    const ring = n.querySelector(".ring"); ring.classList.toggle("expiring", exp);
+    ring.querySelector(".fg").style.strokeDashoffset = 87.96 * (1 - a.remaining / a.period);
+    ring.querySelector("text").textContent = a.remaining;
+  });
+}
+$("#search").oninput = render;
+
+async function copy(id) {
+  const a = accounts.find(x => x.id === id); if (!a) return;
+  try { await navigator.clipboard.writeText(a.code); }
+  catch {
+    const t = document.createElement("textarea"); t.value = a.code; document.body.appendChild(t); t.select();
+    document.execCommand("copy"); t.remove();
+  }
+  toast("Código copiado: " + fmt(a.code));
+}
+
+// ---------- menus ----------
+function closeMenus() { $$(".menu").forEach(m => m.remove()); }
+function closeAll() { closeMenus(); $$(".overlay").forEach(o => o.classList.add("hidden")); }
+document.addEventListener("click", e => { if (!e.target.closest(".menu")) closeMenus(); });
+function popMenu(anchor, items) {
+  closeMenus();
+  const m = document.createElement("div"); m.className = "menu";
+  for (const it of items) {
+    if (it === "-") { m.appendChild(document.createElement("hr")); continue; }
+    const b = document.createElement("button"); b.textContent = it[0]; if (it[2]) b.className = it[2];
+    b.onclick = () => { closeMenus(); it[1](); }; m.appendChild(b);
+  }
+  document.body.appendChild(m);
+  const r = anchor.getBoundingClientRect();
+  let top = r.bottom + 4 + scrollY, left = r.right - m.offsetWidth + scrollX;
+  if (r.bottom + m.offsetHeight + 8 > innerHeight) top = r.top - m.offsetHeight - 4 + scrollY;
+  m.style.top = top + "px"; m.style.left = Math.max(8, left) + "px";
+}
+
+function accMenu(id, anchor) {
+  const a = accounts.find(x => x.id === id); if (!a) return;
+  popMenu(anchor, [
+    ["Copiar código", () => copy(id)],
+    ["Renomear", () => dialog("Renomear conta",
+      `<label>Serviço</label><input name="issuer" value="${esc(a.issuer)}"><label>Conta</label><input name="name" value="${esc(a.name)}">`,
+      "Salvar", f => api("update", {id, issuer:f.issuer.value, name:f.name.value}).then(refresh))],
+    "-",
+    ["Excluir", () => dialog("Excluir conta?",
+      `<p>Vai remover <b>${esc(a.issuer || a.name)}</b> ${a.issuer ? "("+esc(a.name)+")" : ""} deste app. Se ela não estiver em outro autenticador, você pode perder o acesso à conta.</p>`,
+      "Excluir", () => api("delete", {id}).then(refresh), true), "del"],
+  ]);
+}
+
+$("#b-menu").onclick = e => {
+  e.stopPropagation();
+  popMenu(e.currentTarget, [
+    ["Bloquear", lock],
+    ["Trocar senha mestra", changePw],
+    ["Exportar contas (backup)", exportAll],
+    ["Onde ficam os dados", whereData],
+    "-",
+    ["Sair", quit],
+  ]);
+};
+
+async function lock() { await api("lock").catch(()=>{}); showLocked(); }
+async function quit() { stopTick(); await api("quit").catch(()=>{}); document.body.innerHTML = '<div class="center"><div class="box"><h1>App encerrado</h1><p>Pode fechar esta janela.</p></div></div>'; window.close(); }
+
+function changePw() {
+  dialog("Trocar senha mestra",
+    `<label>Senha atual</label><input type="password" name="old" required><label>Nova senha</label><input type="password" name="n1" required minlength="8"><label>Repita a nova senha</label><input type="password" name="n2" required>`,
+    "Trocar", async f => {
+      if (f.n1.value !== f.n2.value) throw new Error("As novas senhas não são iguais.");
+      await api("change-password", {old:f.old.value, new:f.n1.value}); toast("Senha alterada");
+    });
+}
+function exportAll() {
+  dialog("Exportar contas",
+    `<p>Gera os links <code>otpauth://</code> de todas as contas. <b>Quem tiver esse texto consegue gerar seus códigos</b>, então guarde em lugar seguro.</p><label>Senha mestra</label><input type="password" name="pw" required>`,
+    "Mostrar", async f => {
+      const r = await api("export", {password:f.pw.value});
+      setTimeout(() => dialog("Seus links", `<textarea rows="10" readonly spellcheck="false" style="font-family:monospace;font-size:12px">${esc(r.text)}</textarea>`, "Copiar",
+        async () => { await navigator.clipboard.writeText(r.text); toast("Copiado"); }), 0);
+    });
+}
+async function whereData() {
+  const s = await api("state");
+  dialog("Onde ficam os dados", `<p>O cofre criptografado fica em:</p><input readonly value="${esc(s.path)}"><p style="margin-top:10px">Para backup, copie esse arquivo para um pendrive ou nuvem. Ele só abre com a sua senha mestra.</p>`, "OK", () => {});
+}
+
+// ---------- generic dialog ----------
+let genCb = null;
+function dialog(title, body, okText, cb, danger) {
+  $("#gen-title").textContent = title; $("#gen-body").innerHTML = body; $("#gen-err").textContent = "";
+  const ok = $("#gen-ok"); ok.textContent = okText; ok.className = danger ? "danger" : "";
+  genCb = cb; $("#d-gen").classList.remove("hidden");
+  const first = $("#gen-body input:not([readonly])"); if (first) first.focus(); else ok.focus();
+}
+$("#gen-form").onsubmit = async e => {
+  e.preventDefault();
+  const ok = $("#gen-ok"); ok.disabled = true;
+  try { await genCb(e.target.elements); $("#d-gen").classList.add("hidden"); }
+  catch (err) { if (err.message !== "locked") $("#gen-err").textContent = err.message; }
+  finally { ok.disabled = false; }
+};
+$$("[data-close]").forEach(b => b.onclick = () => b.closest(".overlay").classList.add("hidden"));
+$$(".overlay").forEach(o => o.addEventListener("mousedown", e => { if (e.target === o) o.classList.add("hidden"); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
+
+// ---------- add ----------
+let tab = "img";
+function openAdd() {
+  $("#add-result").innerHTML = ""; $("#link").value = "";
+  ["m-issuer","m-name","m-secret"].forEach(i => $("#"+i).value = "");
+  setTab("img"); $("#d-add").classList.remove("hidden");
+}
+$("#b-add").onclick = openAdd; $("#b-add2").onclick = openAdd;
+function setTab(t) {
+  tab = t;
+  $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  $$("[data-pane]").forEach(p => p.classList.toggle("hidden", p.dataset.pane !== t));
+  $("#b-add-go").classList.toggle("hidden", t === "img");
+  $("#b-add-go").textContent = t === "link" ? "Importar" : "Adicionar";
+  $("#add-result").innerHTML = "";
+}
+$$(".tabs button").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+
+function showResult(r) {
+  const out = [];
+  if (r.added?.length) out.push(`<div class="ok">✓ ${r.added.length} conta(s) adicionada(s): ${r.added.map(esc).join(", ")}</div>`);
+  if (r.dupes?.length) out.push(`<div class="warn">Já existiam: ${r.dupes.map(esc).join(", ")}</div>`);
+  if (r.skipped?.length) out.push(...r.skipped.map(s => `<div class="bad">Ignorado: ${esc(s)}</div>`));
+  if (r.notes?.length) out.push(...r.notes.map(s => `<div class="warn">${esc(s)}</div>`));
+  if (!out.length) out.push(`<div class="warn">Nada para importar.</div>`);
+  $("#add-result").innerHTML = out.join("");
+  refresh();
+}
+function showErr(err) { if (err.message !== "locked") $("#add-result").innerHTML = `<div class="bad">${esc(err.message)}</div>`; }
+
+$("#b-add-go").onclick = async () => {
+  const b = $("#b-add-go"); b.disabled = true;
+  try {
+    if (tab === "link") showResult(await api("import-text", {text: $("#link").value}));
+    else {
+      showResult(await api("add", {issuer:$("#m-issuer").value, name:$("#m-name").value, secret:$("#m-secret").value,
+        digits:+$("#m-digits").value, period:+$("#m-period").value, algo:$("#m-algo").value}));
+      ["m-issuer","m-name","m-secret"].forEach(i => $("#"+i).value = "");
+    }
+  } catch (err) { showErr(err); }
+  finally { b.disabled = false; }
+};
+
+async function importImages(files) {
+  const all = {added:[], dupes:[], skipped:[], notes:[]};
+  $("#add-result").innerHTML = `<div>Lendo imagem…</div>`;
+  for (const f of files) {
+    try {
+      const r = await api("import-image", null, f);
+      for (const k in all) all[k].push(...(r[k] || []));
+    } catch (err) {
+      if (err.message === "locked") return;
+      all.skipped.push((files.length > 1 ? f.name + ": " : "") + err.message);
+    }
+  }
+  showResult(all);
+}
+const drop = $("#drop");
+drop.onclick = () => $("#file").click();
+$("#file").onchange = e => { if (e.target.files.length) importImages([...e.target.files]); e.target.value = ""; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); const fs = [...e.dataTransfer.files].filter(f => f.type.startsWith("image/")); if (fs.length) importImages(fs); };
+document.addEventListener("paste", e => {
+  if ($("#d-add").classList.contains("hidden")) return;
+  const imgs = [...(e.clipboardData?.items || [])].filter(i => i.type.startsWith("image/")).map(i => i.getAsFile());
+  if (imgs.length) { e.preventDefault(); setTab("img"); importImages(imgs); return; }
+  if (tab === "img") {
+    const t = e.clipboardData.getData("text");
+    if (/^otpauth/i.test(t.trim())) { e.preventDefault(); setTab("link"); $("#link").value = t; }
+  }
+});
+
+// keep the server's idle timer fresh while the user is active
+let lastPing = 0;
+for (const ev of ["mousemove","keydown","mousedown","wheel"]) document.addEventListener(ev, () => {
+  const now = Date.now(); if (now - lastPing > 30000) { lastPing = now; api("ping").catch(()=>{}); }
+}, {passive:true});
+
+init().catch(err => { document.body.textContent = "Erro: " + err.message; });
+</script>
+</body>
+</html>
